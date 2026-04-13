@@ -1,7 +1,7 @@
 function fibonacci(n)
-    if n == nil or n <= 0 then return nil end
+    if n <= 0 then return 0 end
     local a, b = 0, 1
-    for i = 3, n do
+    for i = 2, n do
         a, b = b, a + b
     end
     return b

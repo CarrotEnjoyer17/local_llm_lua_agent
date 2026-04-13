@@ -3,13 +3,13 @@ import re
 
 class StrategyExtraction:
     def extract(self, text: str) -> str:
-        match = re.search(r"```lua\s*(.*?)\s*```", text, re.DOTALL)
-        if match:
-            return match.group(1).strip()
+        lua_blocks = re.findall(r"```lua\s*(.*?)\s*```", text, re.DOTALL)
+        if lua_blocks:
+            return "\n\n".join(block.strip() for block in lua_blocks)
 
-        match = re.search(r"```\s*(.*?)\s*```", text, re.DOTALL)
-        if match:
-            return match.group(1).strip()
+        all_blocks = re.findall(r"```\s*(.*?)\s*```", text, re.DOTALL)
+        if all_blocks:
+            return "\n\n".join(block.strip() for block in all_blocks)
 
         return text.strip()
 

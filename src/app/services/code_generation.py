@@ -9,6 +9,8 @@ from src.app.pipeline.strategies.improvement import StrategyImprovement, Improve
 from src.app.pipeline.validators.lua_validator import StrategyLuaSyntax, StrategyLuaExecute
 from src.app.pipeline.strategies.testing import AddAssertions
 
+from src.app.pipeline.generators.test_generator import TestGenerator
+
 from src.app.utils.file_utils import save_code, run_lua
 
 
@@ -27,6 +29,7 @@ class CodeGenerationService:
         self.improvement = Improvement(self.client, self.strategy_improvement)
 
         self.testing = AddAssertions()
+        self.test_generator = TestGenerator(self.client)
 
         self.generator = GeneratorFactory.create(
             language,
@@ -57,16 +60,26 @@ class CodeGenerationService:
 
         max_attempts = 3
         for attempt in range(max_attempts):
-            test_code = self.testing.apply(code)
+            generated_tests = self.test_generator.generate(task_prompt, code)
+            generated_tests = self.test_generator._filter_tests(generated_tests)
+
+            test_code = (
+                code
+                + "\n\n"
+                + self.testing.apply(code)
+                + "\n\n"
+                + generated_tests
+            )
+
             test_code = self.extraction.extract(test_code)
 
             info = self.validator.validate(test_code)
             result["validation"]["info"] = info
 
             result["validation"]["valid"] = all(
-                                                err.type in ["syntax", "execute"] and err.error.lower() == "ok"
-                                                for err in info
-                                            )
+                err.error.lower() == "ok"
+                for err in info
+            )
 
             result["iterations"].append({
                 "attempt":attempt,

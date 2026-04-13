@@ -1,6 +1,5 @@
 from .base_generator import BaseGenerator
 from src.app.clients.base_client import Client
-from src.app.pipeline.strategies.extraction import Extraction
 
 class LuaGenerator(BaseGenerator):
     def __init__(self, client: Client):
