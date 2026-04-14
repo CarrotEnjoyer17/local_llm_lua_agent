@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from main import CodeGenerator
+from interface.db_handler import DBManager
+from PyQt6.QtWidgets import QRadioButton, QButtonGroup
 import sys
 from pathlib import Path
 from PyQt6.QtCore import Qt
@@ -59,15 +61,22 @@ class ChatWindow(QMainWindow):
         self.model_chooser_button = QPushButton("Qwen")
         self.attach_button = QPushButton("Файл")
         self.send_button = QPushButton("Отправить")
+        self.clear_history_button = QPushButton("Очистить историю")
         self.file_label = QLabel("")
         self.attached_text = ""
         self.messages_layout = None
         self.menu = QMenu()
-        
-        
-        self.input_box = self._build_input_bar()
-        self._build_buttons()
+        self.db_manager = DBManager()
+        self.simple_radio = QRadioButton("Simple")
+        self.advanced_radio = QRadioButton("Advanced")
+        self.model_mode_group = QButtonGroup(self)
+        self.model_mode_group.addButton(self.simple_radio)
+        self.model_mode_group.addButton(self.advanced_radio)
+        self.simple_radio.setChecked(True)
+        self.chat_id = 1
+
         self._build_ui()
+        self._build_buttons()
         self._apply_styles()
 
     def on_click_send(self) -> None:
@@ -76,11 +85,55 @@ class ChatWindow(QMainWindow):
             +
             (("\n" + self.attached_text) if self.attached_text else "")
         )
-        self._add_message(layout=self.messages_layout, text=self.prompt_input.toPlainText(), is_user=1)
+
+        self._add_message(
+            layout=self.messages_layout,
+            text=self.prompt_input.toPlainText(),
+             is_user=1
+        )
+
+        QApplication.processEvents()
+        
         if self.attached_text:
             self._add_message(layout=self.messages_layout, text=self.file_label.text(), is_user=1)
-        pred = self.generator.get_predict(prompt=text)
-        self._add_message(layout=self.messages_layout, text=pred, is_user=0)
+        
+        
+        messages = self.db_manager.form_user_request(
+            chat_id = self.chat_id,
+            user_text = text
+        )
+        pred = self.generator.get_predict(prompt=messages)
+        res = (
+            "=== RESULT ===\n"
+            +
+            f"Success: {pred['success']}\n"
+            +
+            f"Final code:\n{pred['final_code']}\n"
+            +
+            f"Validation: {pred['validation']}\n"
+            +
+            f"Improvement_attempts: {pred["improvement_attempts"]}\n"
+            +
+            #f"Log: {pred["iterations"]}\n"
+            #+
+            f"Message: {pred['message']}"
+        )
+        self.db_manager.save_message(
+            chat_id = self.chat_id,
+            role = "user",
+            content = text
+        )
+        self.db_manager.save_message(
+            chat_id = self.chat_id,
+            role = "assistant",
+            content = pred['final_code']
+        )
+
+        self._add_message(
+            layout=self.messages_layout,
+            text=res,
+            is_user=0
+        )
         self.attached_text = ""
         self.prompt_input.clear()
         self.file_label.setText("")
@@ -107,6 +160,7 @@ class ChatWindow(QMainWindow):
         self.attach_button.clicked.connect(self.on_click_attach)
         self.deepseek_choose.triggered.connect(lambda: self._set_model("Deepseek"))
         self.qwen_choose.triggered.connect(lambda: self._set_model("Qwen"))
+        self.clear_history_button.clicked.connect(lambda: self.db_manager.clear_history(self.chat_id))
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -132,6 +186,17 @@ class ChatWindow(QMainWindow):
         subheader = QLabel("Conversation UI template")
         subheader.setObjectName("chatSubHeader")
         layout.addWidget(subheader)
+
+        mode_row = QHBoxLayout()
+
+        self.simple_radio.setObjectName("modeRadio")
+        self.advanced_radio.setObjectName("modeRadio")
+
+        mode_row.addWidget(self.simple_radio)
+        mode_row.addWidget(self.advanced_radio)
+        mode_row.addStretch()
+
+        layout.addLayout(mode_row)
 
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
@@ -170,6 +235,20 @@ class ChatWindow(QMainWindow):
         input_layout = QHBoxLayout(input_box)
         input_layout.setContentsMargins(12, 10, 12, 10)
         input_layout.setSpacing(10)
+        left_column = QVBoxLayout()
+        left_column.setSpacing(6)
+
+        self.clear_history_button.setObjectName("dangerAction")
+        left_column.addWidget(self.clear_history_button)
+
+        self.menu.setObjectName("modelMenu")
+        self.model_chooser_button.setObjectName("modelChooserButton")
+        self.deepseek_choose = self.menu.addAction("Deepseek")
+        self.qwen_choose = self.menu.addAction("Qwen")
+        self.model_chooser_button.setMenu(self.menu)
+        left_column.addWidget(self.model_chooser_button)
+
+        input_layout.addLayout(left_column)
 
         self.menu.setObjectName("modelMenu")
         self.model_chooser_button.setObjectName("modelChooserButton") 
@@ -190,7 +269,6 @@ class ChatWindow(QMainWindow):
 
         self.file_label.setObjectName("fileLabel")
         input_layout.addWidget(self.file_label)
-
         return input_box
 
     def _add_message(self, layout: QVBoxLayout, text: str, is_user: bool) -> None:
@@ -199,18 +277,24 @@ class ChatWindow(QMainWindow):
 
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
 
         bubble = MessageBubble(text=text, is_user=is_user)
+        bubble.setMinimumWidth(220)
         bubble.setMaximumWidth(740)
+        bubble.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Preferred
+        )
 
         if is_user:
-            row.addStretch(1)
-            row.addWidget(bubble)
+            row.addStretch()
+            row.addWidget(bubble, 1)
         else:
-            row.addWidget(bubble)
-            row.addStretch(1)
+            row.addWidget(bubble, 1)
+            row.addStretch()
 
-        layout.addLayout(row) 
+        layout.insertLayout(layout.count() - 1, row)
 
     def _apply_styles(self) -> None:
         self.setStyleSheet(
@@ -407,6 +491,55 @@ class ChatWindow(QMainWindow):
         
             #modelChooserButton:pressed {
                 background-color: #0f1624;
+            }
+            #dangerAction {
+                background-color: #1a1820;
+                border: 1px solid #332c3d;
+                border-radius: 10px;
+                padding: 8px 14px;
+                color: #d8d2e6;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            #dangerAction:hover {
+                background-color: #221f2b;
+                border: 1px solid #4a3f59;
+                color: #f0eaff;
+            }
+
+            #dangerAction:pressed {
+                background-color: #15131b;
+                border: 1px solid #5a4b6f;
+            }
+
+            #dangerAction:disabled {
+                background-color: #121018;
+                color: #6f6a7d;
+                border: 1px solid #26222f;
+            }
+            #modeRadio {
+                color: #d6def0;
+                font-size: 13px;
+                spacing: 8px;
+                padding: 4px 0;
+            }
+
+            #modeRadio::indicator {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                border: 2px solid #3b6ea8;
+                background: #0f1624;
+            }
+
+            #modeRadio::indicator:checked {
+                background: #3b6ea8;
+                border: 2px solid #4a82c2;
+            }
+
+            #modeRadio::indicator:hover {
+                border: 2px solid #5a92d2;
             }
             """
         )

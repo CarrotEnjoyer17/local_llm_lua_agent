@@ -32,9 +32,7 @@ class CodeGenerationService:
     def _format_errors(self, info) -> str:
         errors = [str(err) for err in info if err.error.lower() != "ok"]
         return "\n".join(errors) if errors else "No errors"
-    
-
-    def process(self, task: str) -> dict:
+    def process(self, task_prompt: list[dict]) -> dict:
         result = {
             "success": False,
             "test_code": "",
@@ -44,12 +42,8 @@ class CodeGenerationService:
             "iterations": [],
         }
 
-        self.user_chat.add_user(task)
-
-        code = self.client.chat(self.user_chat.get_messages())
+        code = self.client.chat(task_prompt)
         code = self.extraction.extract(code)
-
-        self.user_chat.add_assistant(code)
 
         test_prompt = self.prompt_manager.build("test", task=task, code=code)
 
@@ -61,12 +55,10 @@ class CodeGenerationService:
 
         result["test_code"] = generated_tests
 
-
         max_attempts = 3
 
         for attempt in range(max_attempts):
 
-            # ⚠️ validate ONLY code (не тесты!)
             info = self.validator.validate(code)
 
             valid = all(err.error.lower() == "ok" for err in info)
@@ -82,7 +74,6 @@ class CodeGenerationService:
             if valid:
                 break
 
-
             feedback = self.prompt_manager.build(
                 "improve",
                 code=code,
@@ -92,11 +83,9 @@ class CodeGenerationService:
             improved = self.client.generate(feedback)
             improved = self.extraction.extract(improved)
 
-            # защита от мусора
             if improved and len(improved) > 10:
                 code = improved
                 self.user_chat.add_assistant(code)
-
 
         result["improvement_attempts"] = attempt
         result["final_code"] = code
