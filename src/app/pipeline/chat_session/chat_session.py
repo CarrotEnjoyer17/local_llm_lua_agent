@@ -1,21 +1,18 @@
 class ChatSession:
-    def __init__(self):
+    def __init__(self, prompt_generate: str = ""):
         self.messages = [
             {
                 "role": "system",
-                "content": """
-                            You are a strict Lua code generator.
-
-                            Rules:
-                            - Output ONLY Lua code
-                            - No explanations
-                            - No comments
-                            - No markdown
-                            - Handle edge cases
-                            """
+                "content": prompt_generate
             }
         ]
     
+    def set_system(self, prompt_generate: str):
+        self.messages[0] = {
+                "role": "system",
+                "content": prompt_generate
+            }
+
     def add_user(self, content: str):
         self.messages.append({"role": "user", "content": content})
 

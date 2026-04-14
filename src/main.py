@@ -4,7 +4,7 @@ from app.services.code_generation import CodeGenerationService
 class CodeGenerator:
     def __init__(self):
         setup_lua()
-        self.service = CodeGenerationService(language="lua")
+        self.service = CodeGenerationService(language="lua", mode="fast")
     def get_predict(self, prompt: str) -> str:
         result = self.service.process(prompt)
         res = (
@@ -20,15 +20,8 @@ class CodeGenerator:
             +
             f"Log: {result["iterations"]}\n"
             +
-            f"Message: {self.service.user_chat.get_messages()}"
+            f"Message: {self.service.user_chat.get_messages()}\n"
+            +
+            f"Test Code: {result["test_code"]}"
         )
         return res
-        # print("=== RESULT ===")
-        # print(f"Success: {result['success']}")
-        # print(f"Final code:\n{result['final_code']}")
-        # print(f"Validation: {result['validation']}")
-        # print(f"Improvement_attempts: {result["improvement_attempts"]}")
-        # print(f"Log: {result["iterations"]}")
-
-app = CodeGenerator()
-print(app.get_predict("Please<. .> write me a buble sort"))
