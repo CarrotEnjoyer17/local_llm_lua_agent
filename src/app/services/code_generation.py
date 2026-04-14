@@ -1,49 +1,37 @@
-from app.pipeline.factories.generator_factory import GeneratorFactory
-
 from app.pipeline.factories.validator_factory import ValidatorFactory
-
 from app.clients.ollama_client import OllamaClient
 
 from app.pipeline.strategies.extraction import StrategyExtraction, Extraction
-from app.pipeline.strategies.improvement import StrategyImprovement, Improvement
 from app.pipeline.validators.lua_validator import StrategyLuaSyntax, StrategyLuaExecute
 from app.pipeline.strategies.testing import AddAssertions
 from app.pipeline.generators.test_generator import TestGenerator
-
+from app.pipeline.strategies.prompts_manager import PromptsManager
 from app.pipeline.chat_session.chat_session import ChatSession
-
-from app.utils.file_utils import save_code, run_lua
-
-
+from app.utils.file_utils import save_code
 
 
 class CodeGenerationService:
-    def __init__(self, language: str):
+    def __init__(self, language: str, mode: str = "fast"):
         self.language = language
-
         self.client = OllamaClient()
 
-        self.strategy_extract = StrategyExtraction()
-        self.extraction = Extraction(self.strategy_extract)
-
-        self.strategy_improvement = StrategyImprovement()
-        self.improvement = Improvement(self.strategy_improvement)
+        self.extraction = Extraction(StrategyExtraction())
 
         self.testing = AddAssertions()
         self.test_generator = TestGenerator(self.client)
 
-        self.generator = GeneratorFactory.create(
+        self.validator = ValidatorFactory.create(
             language,
-            client=self.client,
+            strategy_syntax=StrategyLuaSyntax(),
+            strategy_execute=StrategyLuaExecute(),
         )
 
-        
-        self.validator = ValidatorFactory.create(language,
-                                                 strategy_syntax=StrategyLuaSyntax(),
-                                                 strategy_execute=StrategyLuaExecute())
-        
-        self.user_chat = ChatSession()
+        self.prompt_manager = PromptsManager(mode)
+        self.user_chat = ChatSession(self.prompt_manager.build("generate"))
 
+    def _format_errors(self, info) -> str:
+        errors = [str(err) for err in info if err.error.lower() != "ok"]
+        return "\n".join(errors) if errors else "No errors"
     def process(self, task_prompt: list[dict]) -> dict:
         result = {
             "success": False,
@@ -51,57 +39,59 @@ class CodeGenerationService:
             "validation": {"valid": False, "info": []},
             "improvement_attempts": 0,
             "final_code": "",
-            "iterations": []
+            "iterations": [],
         }
 
         code = self.client.chat(task_prompt)
+        code = self.extraction.extract(code)
+
+        test_prompt = self.prompt_manager.build("test", task=task, code=code)
+
+        generated_tests = self.test_generator.generate(test_prompt)
+        generated_tests = self.test_generator._filter_tests(generated_tests)
+
+        if not generated_tests or "assert" not in generated_tests.lower():
+            generated_tests = self.testing.apply(code)
+
+        result["test_code"] = generated_tests
 
         max_attempts = 3
+
         for attempt in range(max_attempts):
-            generated_tests = self.test_generator.generate(task_prompt, code)
-            generated_tests = self.test_generator._filter_tests(generated_tests)
 
-            test_code = (
-                code
-                + "\n\n"
-                + self.testing.apply(code)
-                + "\n\n"
-                + generated_tests
-            )
+            info = self.validator.validate(code)
 
-            test_code = self.extraction.extract(test_code)
+            valid = all(err.error.lower() == "ok" for err in info)
 
-            info = self.validator.validate(test_code)
             result["validation"]["info"] = info
-
-            result["validation"]["valid"] = all(
-                err.error.lower() == "ok"
-                for err in info
-            )
+            result["validation"]["valid"] = valid
 
             result["iterations"].append({
-                "attempt":attempt,
+                "attempt": attempt,
                 "info": info
-            }) 
+            })
 
-            if result["validation"]["valid"]:
+            if valid:
                 break
 
-            feedback = self.improvement.build_feedback(code, info)
+            feedback = self.prompt_manager.build(
+                "improve",
+                code=code,
+                errors=self._format_errors(info),
+            )
 
-            code = self.client.chat(task_prompt)
+            improved = self.client.generate(feedback)
+            improved = self.extraction.extract(improved)
+
+            if improved and len(improved) > 10:
+                code = improved
+                self.user_chat.add_assistant(code)
 
         result["improvement_attempts"] = attempt
+        result["final_code"] = code
 
-        result["test_code"] = test_code
-        result["final_code"] = self.extraction.extract(code)
-        save_code(result["final_code"])
-
-        self.user_chat.add_assistant(result["final_code"])
+        save_code(code)
 
         result["success"] = result["validation"]["valid"]
 
-
         return result
-
-

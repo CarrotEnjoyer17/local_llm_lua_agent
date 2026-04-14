@@ -250,6 +250,13 @@ class ChatWindow(QMainWindow):
 
         input_layout.addLayout(left_column)
 
+        self.menu.setObjectName("modelMenu")
+        self.model_chooser_button.setObjectName("modelChooserButton") 
+        self.deepseek_choose = self.menu.addAction("Deepseek")
+        self.qwen_choose = self.menu.addAction("Qwen")
+        self.model_chooser_button.setMenu(self.menu)
+        input_layout.addWidget(self.model_chooser_button)
+
         self.prompt_input.setObjectName("promptInput")
         self.prompt_input.setPlaceholderText("Type your prompt here...")
         input_layout.addWidget(self.prompt_input, 1)
