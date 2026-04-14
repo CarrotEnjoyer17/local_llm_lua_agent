@@ -19,6 +19,12 @@ class OllamaClient(Client):
         self.model = model
         self._initialized = True
 
+    def _change_model(self, model_name: str) -> None:
+        if model_name == "Qwen":
+            self.model = "qwen2.5-coder:7b-instruct-q4_K_M"
+        else:
+            self.model = "deepseek-coder:6.7b-instruct-q4_K_M"
+
     def generate(self, prompt: str) -> str:
         print(prompt)
         self.session.trust_env = False

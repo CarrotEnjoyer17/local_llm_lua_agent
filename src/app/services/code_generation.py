@@ -8,6 +8,7 @@ from app.pipeline.strategies.extraction import StrategyExtraction, Extraction
 from app.pipeline.strategies.improvement import StrategyImprovement, Improvement
 from app.pipeline.validators.lua_validator import StrategyLuaSyntax, StrategyLuaExecute
 from app.pipeline.strategies.testing import AddAssertions
+from app.pipeline.generators.test_generator import TestGenerator
 
 from app.utils.file_utils import save_code, run_lua
 
