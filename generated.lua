@@ -1,8 +1,13 @@
-function fibonacci(n)
-    if n <= 0 then return 0 end
-    local a, b = 0, 1
-    for i = 2, n do
-        a, b = b, a + b
-    end
-    return b
+function bubbleSort(arr)
+    local n = #arr
+    repeat
+        local newn = 0
+        for i = 1, n - 1 do
+            if arr[i] > arr[i + 1] then
+                arr[i], arr[i + 1] = arr[i + 1], arr[i]
+                newn = i
+            end
+        end
+        n = newn
+    until n <= 1
 end

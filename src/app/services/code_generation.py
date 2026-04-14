@@ -1,17 +1,15 @@
-from src.app.pipeline.factories.generator_factory import GeneratorFactory
+from app.pipeline.factories.generator_factory import GeneratorFactory
 
-from src.app.pipeline.factories.validator_factory import ValidatorFactory
+from app.pipeline.factories.validator_factory import ValidatorFactory
 
-from src.app.clients.ollama_client import OllamaClient
+from app.clients.ollama_client import OllamaClient
 
-from src.app.pipeline.strategies.extraction import StrategyExtraction, Extraction
-from src.app.pipeline.strategies.improvement import StrategyImprovement, Improvement
-from src.app.pipeline.validators.lua_validator import StrategyLuaSyntax, StrategyLuaExecute
-from src.app.pipeline.strategies.testing import AddAssertions
+from app.pipeline.strategies.extraction import StrategyExtraction, Extraction
+from app.pipeline.strategies.improvement import StrategyImprovement, Improvement
+from app.pipeline.validators.lua_validator import StrategyLuaSyntax, StrategyLuaExecute
+from app.pipeline.strategies.testing import AddAssertions
 
-from src.app.pipeline.generators.test_generator import TestGenerator
-
-from src.app.utils.file_utils import save_code, run_lua
+from app.utils.file_utils import save_code, run_lua
 
 
 

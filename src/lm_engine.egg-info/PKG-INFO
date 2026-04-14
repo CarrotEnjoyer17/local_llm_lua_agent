@@ -1,0 +1,21 @@
+Metadata-Version: 2.4
+Name: lm-engine
+Version: 0.1.0
+Summary: LLM agent
+Requires-Python: >=3.14
+Description-Content-Type: text/markdown
+Requires-Dist: requests>=2.33.1
+Requires-Dist: PyQt6
+
+## Установка OLLAMA
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+ollama --version
+ollama pull qwen2.5-coder:7b-instruct-q4_K_M
+ollama pull deepseek-coder:6.7b-instruct-q4_K_M
+```
+
+## Установка LUA
+```bash
+sudo dnf install lua
+```

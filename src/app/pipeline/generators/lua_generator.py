@@ -1,5 +1,6 @@
 from .base_generator import BaseGenerator
-from src.app.clients.base_client import Client
+from app.clients.base_client import Client
+from app.pipeline.strategies.extraction import Extraction
 
 class LuaGenerator(BaseGenerator):
     def __init__(self, client: Client):
@@ -15,8 +16,7 @@ class LuaGenerator(BaseGenerator):
                             - Code must be syntactically correct
                             - Handle edge cases (e.g., invalid input, negative numbers)
                             - Optimize for performance and memory usage
-
-                            Write a Lua function to compute factorial"""
+                        """
 
     def generate(self, task: str) -> str:
         full_prompt = f"""
@@ -25,5 +25,6 @@ class LuaGenerator(BaseGenerator):
                         Task:
                         {task}
                     """
+        print(task)
         return self.client.generate(full_prompt)
 
