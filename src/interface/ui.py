@@ -161,6 +161,8 @@ class ChatWindow(QMainWindow):
         self.deepseek_choose.triggered.connect(lambda: self._set_model("Deepseek"))
         self.qwen_choose.triggered.connect(lambda: self._set_model("Qwen"))
         self.clear_history_button.clicked.connect(lambda: self.db_manager.clear_history(self.chat_id))
+        self.simple_radio.toggled.connect(lambda: self.generator.service._set_mode(mode = "fast"))
+        self.advanced_radio.toggled.connect(lambda: self.generator.service._set_mode(mode = "strict"))
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -249,13 +251,6 @@ class ChatWindow(QMainWindow):
         left_column.addWidget(self.model_chooser_button)
 
         input_layout.addLayout(left_column)
-
-        self.menu.setObjectName("modelMenu")
-        self.model_chooser_button.setObjectName("modelChooserButton") 
-        self.deepseek_choose = self.menu.addAction("Deepseek")
-        self.qwen_choose = self.menu.addAction("Qwen")
-        self.model_chooser_button.setMenu(self.menu)
-        input_layout.addWidget(self.model_chooser_button)
 
         self.prompt_input.setObjectName("promptInput")
         self.prompt_input.setPlaceholderText("Type your prompt here...")

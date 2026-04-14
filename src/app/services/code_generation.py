@@ -32,6 +32,10 @@ class CodeGenerationService:
     def _format_errors(self, info) -> str:
         errors = [str(err) for err in info if err.error.lower() != "ok"]
         return "\n".join(errors) if errors else "No errors"
+
+    def _set_mode(self, mode: str):
+        self.prompt_manager.set_mode(mode)
+
     def process(self, task_prompt: list[dict]) -> dict:
         result = {
             "success": False,
@@ -45,8 +49,8 @@ class CodeGenerationService:
         code = self.client.chat(task_prompt)
         code = self.extraction.extract(code)
 
-        test_prompt = self.prompt_manager.build("test", task=task, code=code)
-
+        test_prompt = self.prompt_manager.build("test", task=task_prompt[-1]["content"], code=code)
+        print(test_prompt)
         generated_tests = self.test_generator.generate(test_prompt)
         generated_tests = self.test_generator._filter_tests(generated_tests)
 
