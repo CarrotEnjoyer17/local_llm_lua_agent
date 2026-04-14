@@ -1,5 +1,5 @@
 from .base_generator import BaseGenerator
-from src.app.clients.base_client import Client
+from app.clients.base_client import Client
 
 class TestGenerator(BaseGenerator):
     def __init__(self, client: Client):

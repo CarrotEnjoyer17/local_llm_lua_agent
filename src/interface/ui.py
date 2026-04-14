@@ -20,7 +20,8 @@ from PyQt6.QtWidgets import (
     QSizePolicy,
     QSpacerItem,
     QVBoxLayout,
-    QWidget
+    QWidget,
+    QMenu
 )
 
 
@@ -55,12 +56,15 @@ class ChatWindow(QMainWindow):
 
         self.prompt_input = QTextEdit()
         self.prompt_input.setFixedHeight(100)
-        self.attach_button = QPushButton("Attach")
-        self.send_button = QPushButton("Send")
+        self.model_chooser_button = QPushButton("Qwen")
+        self.attach_button = QPushButton("Файл")
+        self.send_button = QPushButton("Отправить")
         self.file_label = QLabel("")
         self.attached_text = ""
         self.messages_layout = None
-
+        self.menu = QMenu()
+        
+        
         self.input_box = self._build_input_bar()
         self._build_buttons()
         self._build_ui()
@@ -94,9 +98,15 @@ class ChatWindow(QMainWindow):
             self.file_label.setText(f"{Path(file_path).name}")
             self.attached_text = text
 
+    def _set_model(self, model_name: str):
+        self.model_chooser_button.setText(model_name)
+        self.generator.service.client._change_model(model_name)
+
     def _build_buttons(self) -> None:
         self.send_button.clicked.connect(self.on_click_send)
         self.attach_button.clicked.connect(self.on_click_attach)
+        self.deepseek_choose.triggered.connect(lambda: self._set_model("Deepseek"))
+        self.qwen_choose.triggered.connect(lambda: self._set_model("Qwen"))
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -160,6 +170,13 @@ class ChatWindow(QMainWindow):
         input_layout = QHBoxLayout(input_box)
         input_layout.setContentsMargins(12, 10, 12, 10)
         input_layout.setSpacing(10)
+
+        self.menu.setObjectName("modelMenu")
+        self.model_chooser_button.setObjectName("modelChooserButton") 
+        self.deepseek_choose = self.menu.addAction("Deepseek")
+        self.qwen_choose = self.menu.addAction("Qwen")
+        self.model_chooser_button.setMenu(self.menu)
+        input_layout.addWidget(self.model_chooser_button)
 
         self.prompt_input.setObjectName("promptInput")
         self.prompt_input.setPlaceholderText("Type your prompt here...")
@@ -341,6 +358,55 @@ class ChatWindow(QMainWindow):
                 color: #6f7f99;
                 font-size: 14px;
                 padding: 40px;
+            }
+            QMenu#modelMenu {
+            background-color: #0f1624;
+            border: 1px solid #1b2333;
+            border-radius: 10px;
+            padding: 6px;
+            }
+        
+            QMenu#modelMenu::item {
+                padding: 8px 25px 8px 15px;
+                border-radius: 6px;
+                color: #eef3ff;
+                font-size: 13px;
+                font-family: "Inter", sans-serif;
+            }
+        
+            QMenu#modelMenu::item:selected {
+                background-color: #1f3a5b;
+                color: #ffffff;
+            }
+        
+            QMenu#modelMenu::item:hover {
+                background-color: #182235;
+            }
+        
+            QMenu#modelMenu::separator {
+                height: 1px;
+                background-color: #1b2333;
+                margin: 4px 8px;
+            }
+        
+            /* Стиль для самой кнопки выбора модели */
+            #modelChooserButton {
+                background-color: #151f31;
+                border: 1px solid #24314a;
+                border-radius: 10px;
+                padding: 8px 14px;
+                color: #eef3ff;
+                font-size: 13px;
+                font-weight: 500;
+            }
+        
+            #modelChooserButton:hover {
+                background-color: #1b2740;
+                border-color: #3b6ea8;
+            }
+        
+            #modelChooserButton:pressed {
+                background-color: #0f1624;
             }
             """
         )
