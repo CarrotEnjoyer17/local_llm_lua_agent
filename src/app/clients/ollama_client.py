@@ -51,6 +51,6 @@ class OllamaClient(Client):
             },
             timeout=120
         )
-
         data = response.json()
+        print(data)
         return data["message"]["content"]

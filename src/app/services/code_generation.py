@@ -44,7 +44,7 @@ class CodeGenerationService:
         
         self.user_chat = ChatSession()
 
-    def process(self, task_prompt: str) -> dict:
+    def process(self, task_prompt: list[dict]) -> dict:
         result = {
             "success": False,
             "test_code": "",
@@ -54,13 +54,7 @@ class CodeGenerationService:
             "iterations": []
         }
 
-        valid_session = ChatSession()
-
-        self.user_chat.add_user(task_prompt)
-        valid_session.add_user(task_prompt)
-
-        code = self.client.chat(valid_session.get_messages())
-        valid_session.add_assistant(code)
+        code = self.client.chat(task_prompt)
 
         max_attempts = 3
         for attempt in range(max_attempts):
@@ -95,13 +89,7 @@ class CodeGenerationService:
 
             feedback = self.improvement.build_feedback(code, info)
 
-            valid_session.add_user(feedback)
-
-            code = self.client.chat(valid_session.get_messages())
-
-            valid_session.add_assistant(code)
-
-            valid_session.trim_history()
+            code = self.client.chat(task_prompt)
 
         result["improvement_attempts"] = attempt
 
