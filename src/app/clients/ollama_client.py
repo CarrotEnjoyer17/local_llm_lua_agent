@@ -11,11 +11,13 @@ class OllamaClient(Client):
             cls._instance._initialized = False
         return cls._instance
 
-    def __init__(self, url: str = "http://localhost:11434/api/generate",
+    def __init__(self, url_gen: str = "http://localhost:11434/api/generate",
+                 url_chat: str = "http://localhost:11434/api/chat",
                  model: str = "qwen2.5-coder:7b-instruct-q4_K_M"):
         if self._initialized:
             return
-        self.url = url
+        self.url_gen = url_gen
+        self.url_chat = url_chat
         self.model = model
         self._initialized = True
 
@@ -26,10 +28,9 @@ class OllamaClient(Client):
             self.model = "deepseek-coder:6.7b-instruct-q4_K_M"
 
     def generate(self, prompt: str) -> str:
-        print(prompt)
         self.session.trust_env = False
         response = self.session.post(
-            self.url,
+            self.url_gen,
             json={
                 "model": self.model,
                 "prompt": prompt,
@@ -38,3 +39,18 @@ class OllamaClient(Client):
             timeout=120
         )
         return response.json()["response"]
+    
+    def chat(self, messages: list[dict]) -> str:
+        self.session.trust_env = False
+        response = self.session.post(
+            self.url_chat,
+            json={
+                "model": self.model,
+                "messages": messages,
+                "stream": False
+            },
+            timeout=120
+        )
+
+        data = response.json()
+        return data["message"]["content"]
