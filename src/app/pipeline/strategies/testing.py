@@ -23,7 +23,7 @@ class AddPrintStatement(TestingStrategy):
 
     def apply(self, code: str) -> str:
         func_name = self._extract_function_name(code)
-        return f"{code}\n\nprint({func_name}({self.test_value}))"
+        return f"print({func_name}({self.test_value}))"
 
 
 class AddAssertions(TestingStrategy):
@@ -91,7 +91,7 @@ class AddAssertions(TestingStrategy):
         if any(expected != "?" for _, expected in test_cases):
             test_block += "\nprint('All tests passed!')"
 
-        return f"{code}\n\n{test_block}"
+        return test_block
 
 
 class AddLoopTest(TestingStrategy):
@@ -108,17 +108,15 @@ class AddLoopTest(TestingStrategy):
 
     def apply(self, code: str) -> str:
         func_name = self._extract_function_name(code)
-        loop_code = f"""
-                        for i = {self.start}, {self.end} do
-                            print(string.format("{func_name}(%d) = %s", i, tostring({func_name}(i))))
-                        end"""
-        return f"{code}\n{loop_code}"
+        return f"""for i = {self.start}, {self.end} do
+    print(string.format("{func_name}(%d) = %s", i, tostring({func_name}(i))))
+end"""
 
 
 class NoTest(TestingStrategy):
 
     def apply(self, code: str) -> str:
-        return code
+        return ""
 
 
 class InteractiveTest(TestingStrategy):
@@ -131,9 +129,7 @@ class InteractiveTest(TestingStrategy):
 
     def apply(self, code: str) -> str:
         func_name = self._extract_function_name(code)
-        interactive = f"""
-                        print("Enter input for {func_name}:")
-                        local input_str = io.read()
-                        local n = tonumber(input_str) or input_str
-                        print(string.format("{func_name}(%s) = %s", tostring(n), tostring({func_name}(n))))"""
-        return f"{code}\n{interactive}"
+        return f"""print("Enter input for {func_name}:")
+local input_str = io.read()
+local n = tonumber(input_str) or input_str
+print(string.format("{func_name}(%s) = %s", tostring(n), tostring({func_name}(n))))"""
