@@ -1,4 +1,4 @@
-from src.app.clients.base_client import Client
+from app.clients.base_client import Client
 
 
 class StrategyImprovement:

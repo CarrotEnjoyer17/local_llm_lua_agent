@@ -1,7 +1,6 @@
 import requests
 from .base_client import Client
 
-
 class OllamaClient(Client):
     _instance = None
 
@@ -16,18 +15,20 @@ class OllamaClient(Client):
                  model: str = "qwen2.5-coder:7b-instruct-q4_K_M"):
         if self._initialized:
             return
-
         self.url = url
         self.model = model
         self._initialized = True
 
     def generate(self, prompt: str) -> str:
+        print(prompt)
+        self.session.trust_env = False
         response = self.session.post(
             self.url,
             json={
                 "model": self.model,
                 "prompt": prompt,
                 "stream": False
-            }
+            },
+            timeout=120
         )
         return response.json()["response"]
