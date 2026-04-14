@@ -1,0 +1,1 @@
+print("I'm just a computer program, so I don't have feelings, but thanks for asking! How can I help you today?")
