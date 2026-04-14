@@ -19,11 +19,16 @@ class CodeGenerator:
             f"Improvement_attempts: {result["improvement_attempts"]}\n"
             +
             f"Log: {result["iterations"]}\n"
+            +
+            f"Message: {self.service.user_chat.get_messages()}"
         )
         return res
-        print("=== RESULT ===")
-        print(f"Success: {result['success']}")
-        print(f"Final code:\n{result['final_code']}")
-        print(f"Validation: {result['validation']}")
-        print(f"Improvement_attempts: {result["improvement_attempts"]}")
-        print(f"Log: {result["iterations"]}")
+        # print("=== RESULT ===")
+        # print(f"Success: {result['success']}")
+        # print(f"Final code:\n{result['final_code']}")
+        # print(f"Validation: {result['validation']}")
+        # print(f"Improvement_attempts: {result["improvement_attempts"]}")
+        # print(f"Log: {result["iterations"]}")
+
+app = CodeGenerator()
+print(app.get_predict("Please<. .> write me a buble sort"))

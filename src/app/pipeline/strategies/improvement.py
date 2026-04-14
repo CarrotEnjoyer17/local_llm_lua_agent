@@ -2,7 +2,7 @@ from app.clients.base_client import Client
 
 
 class StrategyImprovement:
-    def improve(self, client: Client, code, info):
+    def build_feedback(self, code, info):
         feedback = f"""
                     You are a senior Lua developer working in a secure offline environment.
 
@@ -31,13 +31,12 @@ class StrategyImprovement:
                     Return ONLY the corrected Lua function.
                     """
 
-        return client.generate(feedback)
+        return feedback
 
 
 class Improvement:
-    def __init__(self, client: Client, strategy):
-        self.client = client
+    def __init__(self, strategy):
         self.strategy = strategy
 
-    def improve(self, code, error):
-        return self.strategy.improve(self.client, code, error)
+    def build_feedback(self, code, error):
+        return self.strategy.build_feedback(code, error)

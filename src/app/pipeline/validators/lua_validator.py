@@ -12,6 +12,14 @@ class LuaError:
     type: str
     error: str
 
+    def __str__(self) -> str:
+        type_name = {
+            "syntax": "Syntax Error",
+            "runtime": "Runtime Error",
+            "execute": "Execution Error",
+        }.get(self.type, self.type.capitalize())
+        
+        return f"{type_name}: {self.error}"
 
 class BaseStrategyLua(ABC):
     @abstractmethod
