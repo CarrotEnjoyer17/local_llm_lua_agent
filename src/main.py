@@ -9,9 +9,3 @@ class CodeGenerator:
         result = self.service.process(prompt)
         result['message'] = self.service.user_chat.get_messages()
         return result
-        # print("=== RESULT ===")
-        # print(f"Success: {result['success']}")
-        # print(f"Final code:\n{result['final_code']}")
-        # print(f"Validation: {result['validation']}")
-        # print(f"Improvement_attempts: {result["improvement_attempts"]}")
-        # print(f"Log: {result["iterations"]}")
